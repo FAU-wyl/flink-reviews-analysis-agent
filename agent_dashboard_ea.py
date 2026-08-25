@@ -1,8 +1,5 @@
 """Workflow Agent 可视化 Web 界面 — Streamlit 版本。
 
-对应命令行 Demo: workflow_agent_demo.py
-本文件只负责把该 Demo 的运行过程可视化，Agent 逻辑完全复用 StockTradingAgent。
-
 事件流:
   InputEvent → [process_input] → ChatRequestEvent(technical_model)
     → [内置 ChatModelAction: LLM + 工具调用] → ChatResponseEvent
@@ -11,8 +8,7 @@
     → [process_response 第2阶段] → OutputEvent
 
 运行:
-  export DASHSCOPE_API_KEY=your_key
-  uv run streamlit run agent_dashboard.py
+  streamlit run agent_dashboard.py
 
 浏览器访问: http://localhost:8501
 """
@@ -27,7 +23,7 @@ from streamlit_autorefresh import st_autorefresh
 
 from flink_agents.api.execution_environment import AgentsExecutionEnvironment
 
-from config import TONGYI_MODEL, TONGYI_TEMPERATURE
+from config import OLLAMA_MODEL, OLLAMA_TEMPERATURE
 from data_source import (
     clear_cache,
     generate_stock_ticks,
@@ -35,7 +31,7 @@ from data_source import (
     set_source,
 )
 from tools import check_portfolio
-from workflow_agent_demo_ollama import StockTradingAgent
+from workflow_agent_ollama import StockTradingAgent
 
 # ============================================================
 # 页面配置
@@ -90,8 +86,8 @@ with st.sidebar:
         )
 
     st.subheader("LLM 配置")
-    st.text(f"模型: {TONGYI_MODEL}")
-    st.text(f"温度: {TONGYI_TEMPERATURE}")
+    st.text(f"模型: {OLLAMA_MODEL}")
+    st.text(f"温度: {OLLAMA_TEMPERATURE}")
 
     st.divider()
 
@@ -366,5 +362,5 @@ uv run python workflow_agent_demo.py --source demo --symbols AAPL TSLA
 st.divider()
 st.caption(
     f"🚀 由 Flink Agents + Streamlit 驱动 | "
-    f"模型: {TONGYI_MODEL} | 温度: {TONGYI_TEMPERATURE}"
+    f"模型: {OLLAMA_MODEL} | 温度: {TONGYI_TEMPERATURE}"
 )
