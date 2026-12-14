@@ -1,103 +1,105 @@
-# Flink Agents 电商评论实时分析 Demo
+# Flink Agents Real-Time E-Commerce Review Analysis Demo
 
-基于 **Apache Flink Agents (0.3+)** 与 **MySQL Binlog** 的单进程电商评论实时分类与情感分析 Demo。监听 MySQL 评论源表增量变更，动态关联商品维表与分类标签维表，执行 **Fast 初筛 → 按需 Deep 复核（含本地 Skills）**，并将最终标签实时写回 MySQL 结果表。
+[Chinese Version (README_ZH.md)](./README_ZH.md)
 
-## 架构与数据流
+A single-process real-time e-commerce review classification and sentiment analysis demo built with **Apache Flink Agents (0.3+)** and **MySQL Binlog**. It subscribes to incremental changes on the MySQL review table, dynamically enriches rows from product and label dimension tables, runs a **Fast screening -> on-demand Deep review (with local Skills)** workflow, and writes final labels back to MySQL in real time.
+
+## Architecture & Data Flow
 
 ```text
 MySQL ecommerce_comments (INSERT / UPDATE / DELETE)
         │  binlog (ROW + FULL metadata)
         ▼
-  flink_read.py  ── 本地事务位点 (.binlog-state/*.json)
-        │  Xid 提交后回调 handle_event()
+  flink_read.py  ── local transaction checkpoint (.binlog-state/*.json)
+        │  invokes handle_event() upon InnoDB Xid commit
         ▼
-  短连接查维表：products（商品名/品类/品牌/价格）+ category_labels（启用话题）
+  Short-lived lookup: products (name/category/brand/price) + category_labels (active topics)
         │
         ▼
   CommentAnalysisAgent (Flink Agents LocalRunner)
-   ├── Fast 初筛（结合 user/SKU 短期记忆）
-   └── 条件升级 Deep 复核（低置信度 / 反讽 / 多维评价 / 高危客诉）
-         └── SDK load_skill() 动态加载 skills/comment-*/SKILL.md
+   ├── Fast screening (with user/SKU short-term memory)
+   └── Conditional Deep escalation (low confidence / sarcasm / multi-aspect / high-risk complaint)
+         └── SDK load_skill() dynamically loads skills/comment-*/SKILL.md
         │
         ▼
-  MySQL comment_analysis_result (按 comment_id upsert / delete)
+  MySQL comment_analysis_result (upsert / delete by comment_id)
 ```
 
-## 核心特性
+## Key Features
 
-- **双阶段路由（Fast → Deep）**：常规评论单次 Fast 完成；低置信度、反讽、多维褒贬混合或安全/投诉高危评论自动升级 Deep 复核。
-- **Flink Agents 本地 Skills**：为 Deep 阶段注册 3 个专用分析技能：
-  - `skills/comment-sarcasm/SKILL.md`：反讽识别与情感极性修正
-  - `skills/comment-aspects/SKILL.md`：多维评价拆解与主诉判定
-  - `skills/comment-complaint-risk/SKILL.md`：客诉风险分级与处理建议
-- **感知记忆与短期记忆**：`sensory_memory` 负责 Action 间状态流转；`short_term_memory` 按用户和 SKU 维护近 7 天最多 5 条评价摘要，更新/重放同一评论时自动排除自身旧摘要。
-- **MySQL 维表动态补充**：实时按 `product_id` 查 `products` 回填 `product_name` / `category`，并从 `category_labels` 动态加载启用的 `topic` 分类列表与描述。
-- **纯配置文件管理**：所有模型、数据库与表字段配置集中在 `config.py` / `config_local.py`，不依赖环境变量，私有凭据与本机模型名通过 `.gitignore` 隔离。
+- **Two-Stage Routing (Fast -> Deep)**: Straightforward reviews finish in a single Fast pass; low-confidence, sarcastic, multi-aspect mixed, or safety/complaint high-risk reviews automatically escalate to Deep review.
+- **Flink Agents Local Skills**: Three specialized analysis skills registered exclusively for the Deep stage:
+  - `skills/comment-sarcasm/SKILL.md`: Sarcasm detection and intended sentiment correction
+  - `skills/comment-aspects/SKILL.md`: Multi-aspect decomposition and primary intent selection
+  - `skills/comment-complaint-risk/SKILL.md`: Complaint risk grading and recommended actions
+- **Sensory & Short-Term Memory**: `sensory_memory` carries per-review orchestration state across actions; `short_term_memory` maintains up to 5 recent review summaries within 7 days per user and per SKU (up to 200 identities each), excluding the review's own prior summary on updates or replays.
+- **Dynamic MySQL Dimension Lookup**: Looks up `products` by `product_id` to enrich `product_name` / `category` and dynamically fetches enabled `topic` labels and descriptions from `category_labels`.
+- **Config-File-Only Management**: All model, database, and schema settings are managed via `config.py` and `config_local.py` without relying on environment variables; local secrets and model names are excluded via `.gitignore`.
 
-## 目录结构
+## Project Structure
 
-| 文件 / 目录 | 说明 |
+| File / Directory | Description |
 |---|---|
-| `flink_read.py` | MySQL 8.0 binlog 增量订阅器，按事务提交交付并原子保存位点 |
-| `flink_analysis_agent.py` | Flink Agents 评论分析工作流、维表查询与 MySQL 落库回调 |
-| `config.py` | 通用配置入口（不含具体模型版本与密码，可安全提交） |
-| `config_local.example.py` | 本机私有配置模板，复制为 `config_local.py` 后使用 |
-| `skills/comment-*/SKILL.md` | Deep 阶段可动态加载的 3 个评论分析技能 |
-| `comment_analysis_demo.sql` | 完整 4 表 DDL（源表、商品维表、标签维表、结果表）、授权与种子数据 |
-| `docker/mysql/docker-compose.yml` | MySQL 8.0 Docker Compose（内置 binlog FULL 参数） |
-| `docker/mysql/.env.example` | Docker MySQL 密码配置模板 |
+| `flink_read.py` | MySQL 8.0 binlog subscriber with commit-ordered delivery and atomic local checkpoints |
+| `flink_analysis_agent.py` | Flink Agents review analysis workflow, dimension lookups, and MySQL sink callback |
+| `config.py` | Shared configuration module (no hardcoded model versions or passwords) |
+| `config_local.example.py` | Local configuration template; copy to `config_local.py` before running |
+| `skills/comment-*/SKILL.md` | Three Deep-stage analysis skills dynamically loaded by the Flink Agents SDK |
+| `comment_analysis_demo.sql` | Full 4-table DDL (source, products dim, labels dim, result), grants, and seed data |
+| `docker/mysql/docker-compose.yml` | MySQL 8.0 Docker Compose with binlog FULL settings preconfigured |
+| `docker/mysql/.env.example` | Docker MySQL password configuration template |
 
-## 快速开始
+## Quick Start
 
-### 1. 安装依赖
+### 1. Install Dependencies
 
 ```powershell
-# 安装基础 Python 依赖
+# Install base Python dependencies
 pip install -r requirements.txt
 
-# 安装兼容的 Apache Flink Agents 0.3+ Python SDK（示例为从本地源码安装）
+# Install a compatible Apache Flink Agents 0.3+ Python SDK (e.g. from local source)
 pip install -e /path/to/flink-agents/python
 ```
 
-### 2. 配置本机模型与数据库
+### 2. Configure Local Models and Database
 
 ```powershell
 Copy-Item config_local.example.py config_local.py
 ```
 
-在 `config_local.py` 中填写本机 Ollama 已安装的 `OLLAMA_FAST_MODEL` / `OLLAMA_DEEP_MODEL` 及 `MYSQL_PASSWORD`。
+Edit `config_local.py` and fill in your locally installed Ollama model names (`OLLAMA_FAST_MODEL` / `OLLAMA_DEEP_MODEL`) and `MYSQL_PASSWORD`.
 
-> 如果你使用的是纯 Thinking 模型（例如 `Qwen3-Thinking` 系列），请在 `config_local.py` 中设置 `OLLAMA_THINK = True` 与 `OLLAMA_TEMPERATURE = 0.6`。
+> If you use a thinking-only model (such as a `Qwen3-Thinking` checkpoint), set `OLLAMA_THINK = True` and `OLLAMA_TEMPERATURE = 0.6` in `config_local.py`.
 
-### 3. 运行离线 Demo
+### 3. Run Offline Demos
 
 ```powershell
-# 运行真实 Ollama 离线 Demo（不连接 MySQL）
+# Run real Ollama offline demos (no MySQL connection required)
 python flink_analysis_agent.py --demo
 python flink_analysis_agent.py --demo-workflow
 ```
 
-### 4. 启动 MySQL 并运行实时消费
+### 4. Start MySQL and Run Real-Time Consumption
 
 ```powershell
-# 1. 准备 Docker MySQL 密码并启动容器（已默认启用 ROW / FULL binlog 参数）
+# 1. Prepare Docker MySQL credentials and start the container (ROW / FULL binlog enabled)
 Copy-Item docker/mysql/.env.example docker/mysql/.env
-# 编辑 docker/mysql/.env 后启动：
+# Edit docker/mysql/.env, then start:
 docker compose -f docker/mysql/docker-compose.yml up -d
 
-# 2. 使用 MySQL 客户端导入 comment_analysis_demo.sql（建表、授权、初始化种子数据）
-#    如使用既有 MySQL 8.0 实例，请确认已开启：
+# 2. Import comment_analysis_demo.sql via a MySQL client (schema, grants, and seed data).
+#    If using an existing MySQL 8.0 instance, ensure the following are enabled:
 #      log_bin=ON, binlog_format=ROW, binlog_row_image=FULL, binlog_row_metadata=FULL
 
-# 3. 确认可见表并启动实时分析消费者
+# 3. Verify visible tables and start the real-time consumer
 python flink_read.py --list-tables
 python flink_analysis_agent.py
 ```
 
-启动后向 `ecommerce_demo.ecommerce_comments` 执行 `INSERT` / `UPDATE` / `DELETE` 并 `COMMIT`，即可在 `ecommerce_demo.comment_analysis_result` 中看到实时分析结果与维表补充信息。
+Once subscribed, run `INSERT` / `UPDATE` / `DELETE` statements on `ecommerce_demo.ecommerce_comments` followed by `COMMIT` to observe real-time analysis results and dimension enrichment in `ecommerce_demo.comment_analysis_result`.
 
-## Demo 边界说明
+## Demo Scope & Limitations
 
-- 本项目定位为**单进程 Python Demo**（基于 Flink Agents `LocalRunner`），不提交至 Apache Flink 集群，不含分布式 checkpoint 与 exactly-once 保证。
-- 消费语义为**至少一次（at-least-once）**：进程异常重启会从上一已确认事务位点续读，可能重放重调模型，但结果表按 `comment_id` 主键 upsert 不会产生重复主键。
-- 短期记忆保存在单进程内存中，进程重启后清空；首次启动只消费启动后的 binlog 增量，不自动回填历史存量评论。
+- Designed as a **single-process Python demo** on Flink Agents `LocalRunner`, not a distributed Apache Flink cluster job (no distributed checkpointing or exactly-once guarantees).
+- Delivery semantics are **at-least-once**: after an unexpected restart, unacknowledged transactions are replayed and re-analyzed, while primary-key upsert on `comment_id` prevents duplicate result rows.
+- Short-term memory lives in-process and resets upon restart; initial startup tails from the current binlog end without backfilling historical rows.

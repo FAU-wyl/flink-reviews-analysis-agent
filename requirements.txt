@@ -1,14 +1,14 @@
 # Apache Flink Agents Python SDK (0.3+)
-# 请根据官方文档安装兼容版本，或从 Flink Agents 源码目录安装：
+# Install a compatible release or editable local source checkout:
 #   pip install -e /path/to/flink-agents/python/
 # apache-flink-agents>=0.3.0
 
-# 本地 Ollama Python 客户端
+# Local Ollama Python client
 ollama>=0.6.0
 
-# 数据校验
+# Data validation
 pydantic>=2.0.0
 
-# Python MySQL binlog 监听与结果落库
+# Python MySQL binlog listener and result sink
 mysql-replication>=1.0.9,<2
 PyMySQL>=1.1.1,<2

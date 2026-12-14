@@ -5,9 +5,9 @@ services:
     restart: unless-stopped
     environment:
       MYSQL_DATABASE: ecommerce_demo
-      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?请先复制 docker/mysql/.env.example 为 docker/mysql/.env 并设置密码}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?Copy docker/mysql/.env.example to docker/mysql/.env and set MYSQL_ROOT_PASSWORD}
       MYSQL_USER: ${MYSQL_USER:-flink-agent}
-      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?请先复制 docker/mysql/.env.example 为 docker/mysql/.env 并设置密码}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?Copy docker/mysql/.env.example to docker/mysql/.env and set MYSQL_PASSWORD}
     ports:
       - "${MYSQL_PORT:-3306}:3306"
     volumes:

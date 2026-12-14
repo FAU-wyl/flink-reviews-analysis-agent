@@ -1,9 +1,9 @@
-"""项目通用配置文件（可安全上传至 GitHub，不含硬编码模型版本与密码）。
+"""Shared project configuration (safe for GitHub; no hardcoded model names or passwords).
 
-所有运行参数统一通过配置文件管理（不读取环境变量）：
-1. 请复制 config_local.example.py 为 config_local.py（已加入 .gitignore），填入本机
-   Ollama 模型名、MySQL 密码及其他需要覆盖的参数。
-2. 未在 config_local.py 中覆盖的通用项，将使用本文件中的默认值。
+All runtime settings are managed through configuration files (no environment variables):
+1. Copy config_local.example.py to config_local.py (gitignored) and fill in your local
+   Ollama model names, MySQL password, and any overrides.
+2. Any setting omitted from config_local.py falls back to the defaults defined here.
 """
 
 try:
@@ -12,7 +12,7 @@ except ImportError:
     _local = None
 
 # ----------------------------------------------------------------------
-# Ollama LLM 配置（模型名须在 config_local.py 中指定）
+# Ollama LLM settings (model names must be set in config_local.py)
 # ----------------------------------------------------------------------
 OLLAMA_CONNECTION_NAME = "ollama_conn"
 OLLAMA_BASE_URL = "http://localhost:11434"
@@ -24,7 +24,7 @@ OLLAMA_NUM_CTX = 4096
 OLLAMA_REQUEST_TIMEOUT = 300.0
 
 # ----------------------------------------------------------------------
-# Agent 路由与源表字段配置
+# Agent routing and source column settings
 # ----------------------------------------------------------------------
 FAST_CONFIDENCE_THRESHOLD = 0.8
 COMMENT_ID_COLUMN = None
@@ -33,7 +33,7 @@ COMMENT_USER_COLUMN = "user_id"
 COMMENT_SKU_COLUMN = "sku_id"
 
 # ----------------------------------------------------------------------
-# MySQL 连接与表名配置（密码须在 config_local.py 中指定）
+# MySQL connection and table settings (password must be set in config_local.py)
 # ----------------------------------------------------------------------
 MYSQL_HOST = "localhost"
 MYSQL_PORT = 3306
@@ -74,7 +74,7 @@ def _parse_bool(value):
             return True
         if lowered in ("0", "false", "no", "off"):
             return False
-    raise ValueError(f"不合法的布尔配置值：{value!r}")
+    raise ValueError(f"Invalid boolean configuration value: {value!r}")
 
 
 def get_ollama_base_url():
@@ -87,8 +87,8 @@ def get_fast_model():
         if model:
             return model
     raise RuntimeError(
-        "未配置 Fast 模型：请复制 config_local.example.py 为 config_local.py，"
-        "并填写 OLLAMA_FAST_MODEL。"
+        "Fast model is not configured: copy config_local.example.py to config_local.py "
+        "and set OLLAMA_FAST_MODEL."
     )
 
 
@@ -97,8 +97,8 @@ def get_deep_model():
     if model:
         return model
     raise RuntimeError(
-        "未配置 Deep 模型：请复制 config_local.example.py 为 config_local.py，"
-        "并填写 OLLAMA_DEEP_MODEL。"
+        "Deep model is not configured: copy config_local.example.py to config_local.py "
+        "and set OLLAMA_DEEP_MODEL."
     )
 
 
@@ -113,21 +113,21 @@ def get_ollama_think():
 def get_ollama_num_ctx():
     value = int(_read_setting("OLLAMA_NUM_CTX", OLLAMA_NUM_CTX))
     if value <= 0:
-        raise ValueError("OLLAMA_NUM_CTX 必须为正整数")
+        raise ValueError("OLLAMA_NUM_CTX must be a positive integer")
     return value
 
 
 def get_ollama_request_timeout():
     value = float(_read_setting("OLLAMA_REQUEST_TIMEOUT", OLLAMA_REQUEST_TIMEOUT))
     if value <= 0:
-        raise ValueError("OLLAMA_REQUEST_TIMEOUT 必须为正数")
+        raise ValueError("OLLAMA_REQUEST_TIMEOUT must be a positive number")
     return value
 
 
 def get_fast_confidence_threshold():
     threshold = float(_read_setting("FAST_CONFIDENCE_THRESHOLD", FAST_CONFIDENCE_THRESHOLD))
     if not 0 <= threshold <= 1:
-        raise ValueError("FAST_CONFIDENCE_THRESHOLD 必须在 0 到 1 之间")
+        raise ValueError("FAST_CONFIDENCE_THRESHOLD must be between 0 and 1")
     return threshold
 
 
@@ -168,8 +168,8 @@ def get_mysql_password():
     if password:
         return password
     raise RuntimeError(
-        "未配置 MySQL 密码：请复制 config_local.example.py 为 config_local.py，"
-        "并填写 MYSQL_PASSWORD。"
+        "MySQL password is not configured: copy config_local.example.py to config_local.py "
+        "and set MYSQL_PASSWORD."
     )
 
 

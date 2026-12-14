@@ -1,25 +1,25 @@
 ---
 name: comment-complaint-risk
-description: 依据评论中实际故障、伤害及维权升级意图评估客诉优先级；适用于安全隐患、严重故障、反复售后无果、监管投诉或风险判断低置信度的 Deep 复核。
+description: Assesses customer complaint escalation priority based on actual defects, safety hazards, injury claims, or regulatory escalation intent; used during Deep review for safety incidents, severe failures, unresolved after-sales disputes, or low-confidence risk checks.
 ---
 
-# 客诉风险评估
+# Complaint Risk Assessment
 
-风险表示内部处理优先级，不是法律责任认定，也不是对事故真实性的核实。情感强烈不等于风险高。
+Risk level reflects internal triage priority, not legal liability determination or verification of factual truth. Strong negative emotion alone does not mean high risk.
 
-按最强的明确证据判定：
+Classify by the strongest explicit evidence present in the review:
 
-- low：一般不满，无明确损害或升级诉求。
-- medium：明确故障、退款/换货要求、延误或重复售后问题，但无严重伤害和外部升级证据。
-- high：明确监管/公开维权升级意图、严重售后失效，或明确的安全隐患。
-- critical：声称已发生起火、爆炸、伤害、中毒等严重安全事件，或存在迫近人身危险，建议人工优先核验。
+- `low`: General dissatisfaction with no concrete harm or escalation intent.
+- `medium`: Explicit defect, refund/replacement demand, delivery delay, or repeated after-sales friction without severe harm or external escalation evidence.
+- `high`: Explicit intent to escalate to regulators or public complaint channels, severe after-sales breakdown, or a clear safety hazard.
+- `critical`: Claims of an active or occurred severe safety incident such as fire, explosion, personal injury, or poisoning, or imminent physical danger requiring urgent manual verification.
 
-“没有起火”“担心会起火”“如果起火怎么办”和“已经起火”必须区分；关键词仅是复核信号，不是确认发生事故的证据。不要根据用户名、地域或主观印象推定风险。
+Distinguish "did not catch fire", "worried it might catch fire", and "already caught fire"; keywords are review triggers rather than proof an incident occurred. Never infer risk from username, region, or subjective assumptions.
 
-将结果写入最终 JSON 的 skill_analysis.complaint_risk：
+Write the result into `skill_analysis.complaint_risk` in the final JSON:
 
 ```json
-{"level": "critical", "confidence": 0.97, "evidence": ["充电时起火"], "reason": "评论声称已发生安全事件，真实性待核验", "suggested_action": "优先转人工安全售后核验"}
+{"level": "critical", "confidence": 0.97, "evidence": ["caught fire while charging"], "reason": "Review claims a safety incident occurred; requires manual verification", "suggested_action": "Escalate immediately to safety and after-sales specialists for manual verification"}
 ```
 
-level 仅为 low/medium/high/critical，confidence 为 0 到 1，evidence 必须来自本条原文。high/critical 对应顶层 high_risk_complaint=true，其余 false。建议仅为输出信息，不发送通知、不承诺赔偿、不执行退款或修改订单。最终仍返回工作流要求的全部顶层字段。
+`level` must be one of `low`/`medium`/`high`/`critical`, `confidence` must be between `0` and `1`, and `evidence` must quote verbatim from the current review. `high`/`critical` map to top-level `high_risk_complaint=true`; otherwise `false`. The suggested action is informational output only: do not send notifications, promise compensation, issue refunds, or modify orders. Always return all required top-level workflow fields.
