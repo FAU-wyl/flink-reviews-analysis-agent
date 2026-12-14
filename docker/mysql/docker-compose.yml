@@ -1,0 +1,22 @@
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: flink-analysis-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_DATABASE: ecommerce_demo
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?请先复制 docker/mysql/.env.example 为 docker/mysql/.env 并设置密码}
+      MYSQL_USER: ${MYSQL_USER:-flink-agent}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:?请先复制 docker/mysql/.env.example 为 docker/mysql/.env 并设置密码}
+    ports:
+      - "${MYSQL_PORT:-3306}:3306"
+    volumes:
+      - ./mysql_data:/var/lib/mysql
+    command:
+      - --server-id=1
+      - --log-bin=mysql-bin
+      - --binlog-format=ROW
+      - --binlog-row-image=FULL
+      - --binlog-row-metadata=FULL
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci

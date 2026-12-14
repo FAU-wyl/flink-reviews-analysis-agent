@@ -1,2 +1,14 @@
 /workflow_agent_demo.py
 /agent_dashboard.py
+/doc
+/.idea
+/.vscode
+/__pycache__
+mysql_data/
+/.binlog-state/
+/config_local.py
+/.env
+/docker/mysql/.env
+/test_comment_analysis_agent.py
+stock
+/skills/market-screener

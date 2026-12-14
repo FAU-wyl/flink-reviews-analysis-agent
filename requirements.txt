@@ -1,18 +1,14 @@
-# Apache Flink Agents Python SDK
-# 从源码安装: pip install -e /path/to/flink-agents/python/
-# flink-agents>=0.3.dev0
+# Apache Flink Agents Python SDK (0.3+)
+# 请根据官方文档安装兼容版本，或从 Flink Agents 源码目录安装：
+#   pip install -e /path/to/flink-agents/python/
+# apache-flink-agents>=0.3.0
 
-# LLM 集成
-dashscope>=1.24.2
+# 本地 Ollama Python 客户端
+ollama>=0.6.0
 
-# 数据模型
+# 数据校验
 pydantic>=2.0.0
 
-# 真实行情数据（--source real 时使用）
-akshare>=1.14.0
-
-# 可视化 Dashboard（agent_dashboard.py）
-streamlit>=1.62.0
-streamlit-autorefresh>=1.0.1
-plotly>=6.9.0
-pandas>=2.2.3
+# Python MySQL binlog 监听与结果落库
+mysql-replication>=1.0.9,<2
+PyMySQL>=1.1.1,<2
